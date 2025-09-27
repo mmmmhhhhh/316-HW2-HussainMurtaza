@@ -19,6 +19,7 @@ export default class PlaylistCards extends React.Component {
                             deleteListCallback={deleteListCallback}
                             loadListCallback={loadListCallback}
                             renameListCallback={renameListCallback}
+                            duplicatePlaylistCallback={this.props.duplicatePlaylistCallback}
                         />
                     ))
                 }

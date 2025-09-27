@@ -1,3 +1,15 @@
+import EditSongModal from './components/EditSongModal.jsx';
+import EditSong_Transaction from './transactions/EditSong_Transaction.js';
+import RemoveSong_Transaction from './transactions/RemoveSong_Transaction.js';
+import AddSong_Transaction from './transactions/AddSong_Transaction.js';
+import DuplicateSong_Transaction from './transactions/DuplicateSong_Transaction.js';
+import DuplicatePlaylist_Transaction from './transactions/DuplicatePlaylist_Transaction.js';
+
+
+
+
+
+
 import React from 'react';
 import './App.css';
 
@@ -34,44 +46,104 @@ class App extends React.Component {
 
         // SETUP THE INITIAL STATE
         this.state = {
-            listKeyPairMarkedForDeletion : null,
-            currentList : null,
-            sessionData : loadedSessionData
+            songToEdit: null,
+            editSongIndex: null,
+            listKeyPairMarkedForDeletion: null,
+            currentList: null,
+            sessionData: loadedSessionData,
+
+            //  NEW STATE FOR EDIT SONG MODAL
+            editSongIndex: -1,
+            isEditSongModalOpen: false
         }
     }
+    // Opens modal with the given song and index
+    openEditSongModal = (index) => {
+        const song = this.state.currentList.songs[index];
+        this.setState({
+            songToEdit: song,
+            editSongIndex: index,
+            isEditSongModalOpen: true //  this was missing in earlier version!
+        });
+    };
+
+    // Closes the modal
+    closeEditSongModal = () => {
+        this.setState({
+            songToEdit: null,
+            editSongIndex: -1,
+            isEditSongModalOpen: false
+        });
+    };
+
+    // Applies edit (no transaction, used by EditSong_Transaction)
+    editSong = (index, newSong) => {
+        const list = this.state.currentList;
+        list.songs[index] = { ...newSong };
+        this.setStateWithUpdatedList(list);
+    };
+    componentDidMount() {
+        document.addEventListener('keydown', this.handleKeyDown);
+    }
+
+    componentWillUnmount() {
+        document.removeEventListener('keydown', this.handleKeyDown);
+    }
+
+    handleKeyDown = (event) => {
+        // Windows/Linux
+        const ctrlKey = event.ctrlKey;
+
+        // Mac compatibility (optional)
+        // const ctrlKey = event.ctrlKey || event.metaKey;
+
+        if (ctrlKey && event.key === 'z') {
+            event.preventDefault();
+            this.undo();
+        }
+        else if (ctrlKey && event.key === 'y') {
+            event.preventDefault();
+            this.redo();
+        }
+    }
+
+
+
+    // Called when Confirm is pressed, pushes to TPS
+    confirmEditSong = (newSongData) => {
+        const index = this.state.editSongIndex;
+        const oldSongData = this.state.songToEdit;
+        const transaction = new EditSong_Transaction(this, index, oldSongData, newSongData);
+        this.tps.addTransaction(transaction);
+        this.closeEditSongModal();
+    };
+
+
+
+
+
     sortKeyNamePairsByName = (keyNamePairs) => {
         keyNamePairs.sort((keyPair1, keyPair2) => {
-            // GET THE LISTS
             return keyPair1.name.localeCompare(keyPair2.name);
         });
     }
-    // THIS FUNCTION BEGINS THE PROCESS OF CREATING A NEW LIST
+
     createNewList = () => {
-        // FIRST FIGURE OUT WHAT THE NEW LIST'S KEY AND NAME WILL BE
         let newKey = this.state.sessionData.nextKey;
         let newName = "Untitled" + newKey;
 
-        // MAKE THE NEW LIST
         let newList = {
             key: newKey,
             name: newName,
             songs: []
         };
 
-        // MAKE THE KEY,NAME OBJECT SO WE CAN KEEP IT IN OUR
-        // SESSION DATA SO IT WILL BE IN OUR LIST OF LISTS
         let newKeyNamePair = { "key": newKey, "name": newName };
         let updatedPairs = [...this.state.sessionData.keyNamePairs, newKeyNamePair];
         this.sortKeyNamePairsByName(updatedPairs);
 
-        // CHANGE THE APP STATE SO THAT THE CURRENT LIST IS
-        // THIS NEW LIST AND UPDATE THE SESSION DATA SO THAT THE
-        // NEXT LIST CAN BE MADE AS WELL. NOTE, THIS setState WILL
-        // FORCE A CALL TO render, BUT THIS UPDATE IS ASYNCHRONOUS,
-        // SO ANY AFTER EFFECTS THAT NEED TO USE THIS UPDATED STATE
-        // SHOULD BE DONE VIA ITS CALLBACK
         this.setState(prevState => ({
-            listKeyPairMarkedForDeletion : prevState.listKeyPairMarkedForDeletion,
+            listKeyPairMarkedForDeletion: prevState.listKeyPairMarkedForDeletion,
             currentList: newList,
             sessionData: {
                 nextKey: prevState.sessionData.nextKey + 1,
@@ -79,22 +151,15 @@ class App extends React.Component {
                 keyNamePairs: updatedPairs
             }
         }), () => {
-            // PUTTING THIS NEW LIST IN PERMANENT STORAGE
-            // IS AN AFTER EFFECT
             this.db.mutationCreateList(newList);
-
-            // SO IS STORING OUR SESSION DATA
             this.db.mutationUpdateSessionData(this.state.sessionData);
         });
     }
-    // THIS FUNCTION BEGINS THE PROCESS OF DELETING A LIST.
+
     deleteList = (key) => {
-        // IF IT IS THE CURRENT LIST, CHANGE THAT
         let newCurrentList = null;
         if (this.state.currentList) {
             if (this.state.currentList.key !== key) {
-                // THIS JUST MEANS IT'S NOT THE CURRENT LIST BEING
-                // DELETED SO WE'LL KEEP THE CURRENT LIST AS IT IS
                 newCurrentList = this.state.currentList;
             }
         }
@@ -106,9 +171,8 @@ class App extends React.Component {
         if (keyIndex >= 0)
             newKeyNamePairs.splice(keyIndex, 1);
 
-        // AND FROM OUR APP STATE
         this.setState(prevState => ({
-            listKeyPairMarkedForDeletion : null,
+            listKeyPairMarkedForDeletion: null,
             currentList: newCurrentList,
             sessionData: {
                 nextKey: prevState.sessionData.nextKey,
@@ -116,27 +180,24 @@ class App extends React.Component {
                 keyNamePairs: newKeyNamePairs
             }
         }), () => {
-            // DELETING THE LIST FROM PERMANENT STORAGE
-            // IS AN AFTER EFFECT
             this.db.mutationDeleteList(key);
-
-            // SO IS STORING OUR SESSION DATA
             this.db.mutationUpdateSessionData(this.state.sessionData);
         });
     }
+
     deleteMarkedList = () => {
         this.deleteList(this.state.listKeyPairMarkedForDeletion.key);
         this.hideDeleteListModal();
     }
-    // THIS FUNCTION SPECIFICALLY DELETES THE CURRENT LIST
+
     deleteCurrentList = () => {
         if (this.state.currentList) {
             this.deleteList(this.state.currentList.key);
         }
     }
+
     renameList = (key, newName) => {
         let newKeyNamePairs = [...this.state.sessionData.keyNamePairs];
-        // NOW GO THROUGH THE ARRAY AND FIND THE ONE TO RENAME
         for (let i = 0; i < newKeyNamePairs.length; i++) {
             let pair = newKeyNamePairs[i];
             if (pair.key === key) {
@@ -145,73 +206,63 @@ class App extends React.Component {
         }
         this.sortKeyNamePairsByName(newKeyNamePairs);
 
-        // WE MAY HAVE TO RENAME THE currentList
         let currentList = this.state.currentList;
         if (currentList.key === key) {
             currentList.name = newName;
         }
 
         this.setState(prevState => ({
-            listKeyPairMarkedForDeletion : null,
+            listKeyPairMarkedForDeletion: null,
             sessionData: {
                 nextKey: prevState.sessionData.nextKey,
                 counter: prevState.sessionData.counter,
                 keyNamePairs: newKeyNamePairs
             }
         }), () => {
-            // AN AFTER EFFECT IS THAT WE NEED TO MAKE SURE
-            // THE TRANSACTION STACK IS CLEARED
             let list = this.db.queryGetList(key);
             list.name = newName;
             this.db.mutationUpdateList(list);
             this.db.mutationUpdateSessionData(this.state.sessionData);
         });
     }
-    // THIS FUNCTION BEGINS THE PROCESS OF LOADING A LIST FOR EDITING
+
     loadList = (key) => {
         let newCurrentList = this.db.queryGetList(key);
         this.setState(prevState => ({
-            listKeyPairMarkedForDeletion : prevState.listKeyPairMarkedForDeletion,
+            listKeyPairMarkedForDeletion: prevState.listKeyPairMarkedForDeletion,
             currentList: newCurrentList,
             sessionData: this.state.sessionData
         }), () => {
-            // AN AFTER EFFECT IS THAT WE NEED TO MAKE SURE
-            // THE TRANSACTION STACK IS CLEARED
             this.tps.clearAllTransactions();
         });
     }
-    // THIS FUNCTION BEGINS THE PROCESS OF CLOSING THE CURRENT LIST
+
     closeCurrentList = () => {
         this.setState(prevState => ({
-            listKeyPairMarkedForDeletion : prevState.listKeyPairMarkedForDeletion,
+            listKeyPairMarkedForDeletion: prevState.listKeyPairMarkedForDeletion,
             currentList: null,
             sessionData: this.state.sessionData
         }), () => {
-            // AN AFTER EFFECT IS THAT WE NEED TO MAKE SURE
-            // THE TRANSACTION STACK IS CLEARED
             this.tps.clearAllTransactions();
         });
     }
+
     setStateWithUpdatedList(list) {
         this.setState(prevState => ({
-            listKeyPairMarkedForDeletion : prevState.listKeyPairMarkedForDeletion,
-            currentList : list,
-            sessionData : this.state.sessionData
+            listKeyPairMarkedForDeletion: prevState.listKeyPairMarkedForDeletion,
+            currentList: list,
+            sessionData: this.state.sessionData
         }), () => {
-            // UPDATING THE LIST IN PERMANENT STORAGE
-            // IS AN AFTER EFFECT
             this.db.mutationUpdateList(this.state.currentList);
         });
     }
+
     getPlaylistSize = () => {
         return this.state.currentList.songs.length;
     }
-    // THIS FUNCTION MOVES A SONG IN THE CURRENT LIST FROM
-    // start TO end AND ADJUSTS ALL OTHER ITEMS ACCORDINGLY
+
     moveSong(start, end) {
         let list = this.state.currentList;
-
-        // WE NEED TO UPDATE THE STATE FOR THE APP
         start -= 1;
         end -= 1;
         if (start < end) {
@@ -230,55 +281,171 @@ class App extends React.Component {
         }
         this.setStateWithUpdatedList(list);
     }
-    // THIS FUNCTION ADDS A MoveSong_Transaction TO THE TRANSACTION STACK
+    // This function removes a song at the given index
+    removeSong = (index) => {
+        let list = this.state.currentList;
+        list.songs.splice(index, 1);
+        this.setStateWithUpdatedList(list);
+    }
+    // Adds a new song to the end of the playlist
+    addSong = (song) => {
+        let list = this.state.currentList;
+        list.songs.push(song);
+        this.setStateWithUpdatedList(list);
+    }
+    addAddSongTransaction = () => {
+        let defaultSong = {
+            title: "Untitled",
+            artist: "Unknown",
+            year: "2000",
+            youTubeId: "dQw4w9WgXcQ"
+        };
+        let transaction = new AddSong_Transaction(this, defaultSong);
+        this.tps.processTransaction(transaction);
+    }
+    duplicatePlaylist = (playlistData) => {
+        let newKey = this.state.sessionData.nextKey;
+        let newName = playlistData.name + " (Copy)";
+        let copiedList = {
+            key: newKey,
+            name: newName,
+            songs: JSON.parse(JSON.stringify(playlistData.songs))
+        };
+
+        let newKeyNamePair = { key: newKey, name: newName };
+        let updatedPairs = [...this.state.sessionData.keyNamePairs, newKeyNamePair];
+        this.sortKeyNamePairsByName(updatedPairs);
+
+        this.setState(prevState => ({
+            sessionData: {
+                nextKey: prevState.sessionData.nextKey + 1,
+                counter: prevState.sessionData.counter + 1,
+                keyNamePairs: updatedPairs
+            }
+        }), () => {
+            this.db.mutationCreateList(copiedList);
+            this.db.mutationUpdateSessionData(this.state.sessionData);
+        });
+
+        return newKey;
+    };
+    addDuplicatePlaylistTransaction = (keyNamePair) => {
+        const fullPlaylist = this.db.queryGetList(keyNamePair.key);
+        console.log("Duplicating FULL playlist:", fullPlaylist);
+        let transaction = new DuplicatePlaylist_Transaction(this, fullPlaylist);
+        this.tps.processTransaction(transaction);
+    }
+
+
+
+
+    // Add this method to App.jsx inside the App class
+    addSongAt = (index, song) => {
+        let list = this.state.currentList;
+        list.songs.splice(index, 0, song); // insert song back into that position
+        this.setStateWithUpdatedList(list);
+    }
+
+    addRemoveSongTransaction = (index) => {
+        let song = this.state.currentList.songs[index];
+        let transaction = new RemoveSong_Transaction(this, index, song);
+        this.tps.processTransaction(transaction); //  Use processTransaction
+    }
+
+
+
+
     addMoveSongTransaction = (start, end) => {
         let transaction = new MoveSong_Transaction(this, start, end);
         this.tps.processTransaction(transaction);
     }
-    // THIS FUNCTION BEGINS THE PROCESS OF PERFORMING AN UNDO
+
     undo = () => {
         if (this.tps.hasTransactionToUndo()) {
             this.tps.undoTransaction();
-
-            // MAKE SURE THE LIST GETS PERMANENTLY UPDATED
             this.db.mutationUpdateList(this.state.currentList);
         }
     }
-    // THIS FUNCTION BEGINS THE PROCESS OF PERFORMING A REDO
+
     redo = () => {
         if (this.tps.hasTransactionToDo()) {
             this.tps.doTransaction();
-
-            // MAKE SURE THE LIST GETS PERMANENTLY UPDATED
             this.db.mutationUpdateList(this.state.currentList);
         }
     }
+
     markListForDeletion = (keyPair) => {
         this.setState(prevState => ({
             currentList: prevState.currentList,
-            listKeyPairMarkedForDeletion : keyPair,
+            listKeyPairMarkedForDeletion: keyPair,
             sessionData: prevState.sessionData
         }), () => {
-            // PROMPT THE USER
             this.showDeleteListModal();
         });
     }
-    // THIS FUNCTION SHOWS THE MODAL FOR PROMPTING THE USER
-    // TO SEE IF THEY REALLY WANT TO DELETE THE LIST
+
     showDeleteListModal() {
         let modal = document.getElementById("delete-list-modal");
         modal.classList.add("is-visible");
     }
-    // THIS FUNCTION IS FOR HIDING THE MODAL
+
     hideDeleteListModal() {
         let modal = document.getElementById("delete-list-modal");
         modal.classList.remove("is-visible");
     }
+
+    //  NEW METHODS FOR EDIT SONG MODAL
+
+    startEditSong = (index) => {
+        this.setState({
+            editSongIndex: index,
+            isEditSongModalOpen: true
+        });
+    }
+
+    confirmEditSong = (newSongData) => {
+        const { currentList, editSongIndex } = this.state;
+        if (!currentList || editSongIndex < 0) return;
+
+        let updatedList = { ...currentList };
+        updatedList.songs = [...updatedList.songs];
+        updatedList.songs[editSongIndex] = { ...newSongData };
+
+        this.setState({
+            currentList: updatedList,
+            isEditSongModalOpen: false,
+            editSongIndex: -1
+        }, () => {
+            this.db.mutationUpdateList(this.state.currentList);
+        });
+    }
+    duplicateSong = (index, songData) => {
+        let list = this.state.currentList;
+        // Insert duplicate right after original
+        list.songs.splice(index + 1, 0, songData);
+        this.setStateWithUpdatedList(list);
+    }
+    addDuplicateSongTransaction = (index) => {
+        let song = this.state.currentList.songs[index];
+        let transaction = new DuplicateSong_Transaction(this, index, song);
+        this.tps.processTransaction(transaction);
+    }
+
+
+
+    cancelEditSong = () => {
+        this.setState({
+            isEditSongModalOpen: false,
+            editSongIndex: -1
+        });
+    }
+
     render() {
         let canAddSong = this.state.currentList !== null;
         let canUndo = this.tps.hasTransactionToUndo();
         let canRedo = this.tps.hasTransactionToDo();
         let canClose = this.state.currentList !== null;
+
         return (
             <div id="root">
                 <Banner />
@@ -291,26 +458,40 @@ class App extends React.Component {
                     deleteListCallback={this.markListForDeletion}
                     loadListCallback={this.loadList}
                     renameListCallback={this.renameList}
+                    duplicatePlaylistCallback={this.addDuplicatePlaylistTransaction}
                 />
                 <EditToolbar
                     canAddSong={canAddSong}
                     canUndo={canUndo}
                     canRedo={canRedo}
-                    canClose={canClose} 
+                    canClose={canClose}
                     undoCallback={this.undo}
                     redoCallback={this.redo}
                     closeCallback={this.closeCurrentList}
+                    addSongCallback={this.addAddSongTransaction} // <<< ADD THIS LINE
                 />
                 <SongCards
                     currentList={this.state.currentList}
-                    moveSongCallback={this.addMoveSongTransaction} />
-                <Statusbar 
-                    currentList={this.state.currentList} />
+                    moveSongCallback={this.addMoveSongTransaction}
+                    editSongCallback={this.openEditSongModal}// NEW PROP
+                    removeSongCallback={this.addRemoveSongTransaction}//remove song prop
+                    duplicateSongCallback={this.addDuplicateSongTransaction}
+                />
+                <Statusbar currentList={this.state.currentList} />
                 <DeleteListModal
                     listKeyPair={this.state.listKeyPairMarkedForDeletion}
                     hideDeleteListModalCallback={this.hideDeleteListModal}
                     deleteListCallback={this.deleteMarkedList}
                 />
+
+                {/*  CONDITIONAL RENDERING OF EDIT SONG MODAL */}
+                {this.state.isEditSongModalOpen && this.state.songToEdit && (
+                    <EditSongModal
+                        song={this.state.songToEdit}
+                        onConfirm={this.confirmEditSong}
+                        onCancel={this.cancelEditSong}
+                    />
+                )}
             </div>
         );
     }

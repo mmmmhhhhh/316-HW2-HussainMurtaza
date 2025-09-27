@@ -14,7 +14,7 @@ export default class SidebarHeading extends React.Component {
                     className="toolbar-button" 
                     onClick={this.handleClick}
                     value="+" />
-                Your Playlists
+                YourPlaylists
             </div>
         );
     }

@@ -3,12 +3,12 @@ import React from "react";
 export default class PlaylistCard extends React.Component {
     constructor(props) {
         super(props);
-
         this.state = {
             text: this.props.keyNamePair.name,
             editActive: false,
         }
     }
+
     handleClick = (event) => {
         if (event.detail === 1) {
             this.handleLoadList(event);
@@ -17,6 +17,7 @@ export default class PlaylistCard extends React.Component {
             this.handleToggleEdit(event);
         }
     }
+
     handleLoadList = (event) => {
         let listKey = event.target.id;
         if (listKey.startsWith("playlist-card-text-")) {
@@ -24,27 +25,29 @@ export default class PlaylistCard extends React.Component {
         }
         this.props.loadListCallback(listKey);
     }
+
     handleDeleteList = (event) => {
         event.stopPropagation();
         this.props.deleteListCallback(this.props.keyNamePair);
     }
+
     handleToggleEdit = (event) => {
-        this.setState({
-            editActive: !this.state.editActive
-        });
+        this.setState({ editActive: !this.state.editActive });
     }
+
     handleUpdate = (event) => {
         this.setState({ text: event.target.value });
     }
+
     handleKeyPress = (event) => {
         if (event.code === "Enter") {
             this.handleBlur();
         }
     }
+
     handleBlur = () => {
         let key = this.props.keyNamePair.key;
         let textValue = this.state.text;
-        console.log("PlaylistCard handleBlur: " + textValue);
         this.props.renameListCallback(key, textValue);
         this.handleToggleEdit();
     }
@@ -62,24 +65,22 @@ export default class PlaylistCard extends React.Component {
                     onBlur={this.handleBlur}
                     onChange={this.handleUpdate}
                     defaultValue={keyNamePair.name}
-                />)
-        }
-        else {
+                />
+            );
+        } else {
+            let selectClass = selected ? "selected-playlist-card" : "unselected-playlist-card";
 
-            let selectClass = "unselected-playlist-card";
-            if (selected) {
-                selectClass = "selected-playlist-card";
-            }
             return (
                 <div
                     id={keyNamePair.key}
                     key={keyNamePair.key}
                     onClick={this.handleClick}
-                    className={'playlist-card ' + selectClass}>
+                    className={'playlist-card ' + selectClass}
+                >
                     <span
                         id={"playlist-card-text-" + keyNamePair.key}
-                        key={keyNamePair.key}
-                        className="playlist-card-text">
+                        className="playlist-card-text"
+                    >
                         {keyNamePair.name}
                     </span>
                     <input
@@ -87,7 +88,19 @@ export default class PlaylistCard extends React.Component {
                         id={"delete-list-" + keyNamePair.key}
                         className="card-button"
                         onClick={this.handleDeleteList}
-                        value={"\u2715"} />
+                        value={"🗑️"} // 🗑️ Trash can icon
+                    />
+                    <input
+                        type="button"
+                        className="card-button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            this.props.duplicatePlaylistCallback(this.props.keyNamePair);
+                        }}
+                        value={"📄"} // 📄 Copy icon
+                        title="Duplicate Playlist"
+                    />
+
                 </div>
             );
         }

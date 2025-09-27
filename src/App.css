@@ -1,14 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Lobster&display=swap');
+
+body {
+  font-family: 'Lobster', cursive;
+}
+
+/* 
+  THIS STYLE SHEET MANAGES THE OVERALL LAYOUT AND STYLE
+  OF OUR APP, AS WELL AS THE MODAL (i.e. DIALOG BOX)
+*/
 :root {
   /* 
         FIRST WE'LL DEFINE OUR SWATCHES, i.e. THE COMPLEMENTARY
         COLORS THAT WE'LL USE TOGETHER IN MULTIPLE PLACES THAT
         TOGETHER WILL MAKE UP A GIVEN THEME
     */
-  --swatch-foundation: #eeeedd; 
-  --swatch-primary: #e6e6e6; 
+  --swatch-foundation: #eeeedd;
+  --swatch-primary: #e6e6e6;
   --swatch-complement: #e1e4cb;
-  --swatch-contrast: #111111; 
-  --swatch-accent: #669966; 
+  --swatch-contrast: #111111;
+  --swatch-accent: #669966;
   --swatch-status: #123456;
   --bounceEasing: cubic-bezier(0.51, 0.92, 0.24, 1.15);
 }
@@ -23,12 +33,18 @@ body {
   position: absolute;
   width: 80%;
   left: 10%;
-  height:90%;
+  height: 90%;
   top: 5%;
-  display:grid;
+  display: grid;
   grid-template-columns: 30% 70%;
   grid-template-rows: 10% 10% 70% 10%;
 }
+
+.small-modal {
+  max-width: 400px;
+  max-height: 250px;
+}
+
 
 /* 
   THE ROOT IS DIVIDED INTO 6 BROAD REGIONS:
@@ -40,12 +56,12 @@ body {
   -statusbar
  */
 
- #banner {
+#banner {
   grid-column: 1 / 3;
   grid-row: 1 / 2;
-  text-align:center;
-  background-image: linear-gradient(to bottom,         
-  #b8b808, #636723);
+  text-align: center;
+  background-image: linear-gradient(to bottom,
+      #b8b808, #636723);
   color: white;
   font-size: 54pt;
   border-color: black;
@@ -57,10 +73,10 @@ body {
 #sidebar-heading {
   grid-column: 1 / 2;
   grid-row: 2 / 3;
-  text-align:center;
+  text-align: center;
   font-size: 36pt;
   font-weight: bold;
-  display:flex;
+  display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
@@ -85,6 +101,15 @@ body {
   background-color: var(--swatch-primary);
 }
 
+.toolbar-button.disabled {
+  opacity: 0.4;
+  /* faded look */
+  pointer-events: none;
+  /* makes it unclickable */
+  cursor: default;
+}
+
+
 #song-cards {
   grid-column: 2 / 3;
   grid-row: 3 / 4;
@@ -105,10 +130,12 @@ body {
 }
 
 #add-playlist-button {
-  float:left;
+  float: left;
 }
 
-.playlist-card, .selected-playlist-card, .unselected-playlist-card {
+.playlist-card,
+.selected-playlist-card,
+.unselected-playlist-card {
   font-size: 18pt;
   margin: 10px;
   padding: 20px;
@@ -118,7 +145,7 @@ body {
 .unselected-playlist-card:hover {
   cursor: pointer;
   background-color: var(--swatch-contrast);
-  color:white;
+  color: white;
 }
 
 .selected-playlist-card {
@@ -130,33 +157,45 @@ body {
   background-color: var(--swatch-complement);
 }
 
-.card-button, .card-button-disabled {
-  font-size:18pt;
+.card-button,
+.card-button-disabled {
+  font-size: 18pt;
   border-width: 0px;
-  float:right;
+  float: right;
   color: black;
   cursor: pointer;
 }
 
 .card-button:hover {
   cursor: pointer;
-  color:black;
+  color: black;
 }
 
 .card-button-disabled {
-  opacity: 0.25; 
+  opacity: 0.25;
   cursor: not-allowed;
 }
 
-.song-card, .song-card-dragged-to { 
-  display:flex;
+.song-card,
+.song-card-dragged-to {
+  display: flex;
   align-items: center;
-  font-size: 24pt;
-  height:20%;
+  font-size: 20pt;
+  padding: 10px;
+  margin: 5px;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 2px 2px 6px #aaa;
+  cursor: grab;
+}
+
+.song-card:hover {
+  background-color: #f0f0f0;
+  transition: 0.3s ease-in-out;
 }
 
 input {
-  font-size:20pt;
+  font-size: 20pt;
 }
 
 
@@ -199,15 +238,15 @@ input {
   box-shadow: 5px 10px #888888;
 }
 
-.modal-root > * {
+.modal-root>* {
   padding: 1rem;
 }
 
 .modal-north {
-  font-size:32pt;
+  font-size: 32pt;
   font-weight: bold;
   background-color: #669966;
-  color:white;
+  color: white;
 }
 
 .modal-center {
@@ -224,7 +263,7 @@ span {
 }
 
 .modal-south {
-  display:flex;
+  display: flex;
   flex-direction: row;
   background-color: lightgray;
   align-items: center;
@@ -236,13 +275,13 @@ span {
   grid-row: 1 / 4;
 }
 
-.modal-prompt {  
-  font-size:28pt;
+.modal-prompt {
+  font-size: 28pt;
   font-weight: bold;
 }
 
 .modal-textfield {
-  font-size:28pt;
+  font-size: 28pt;
 }
 
 .modal-button {
@@ -255,10 +294,10 @@ span {
 }
 
 .modal-button {
-  margin:5px;
+  margin: 5px;
 }
 
-.modal p + p {
+.modal p+p {
   margin-top: 1rem;
 }
 
